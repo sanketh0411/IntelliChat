@@ -52,10 +52,7 @@ function App() {
 
       <Routes>
 
-        <Route
-          path="/"
-          element={<Navigate to="/dashboard" replace />}
-        />
+        <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
 
         <Route
           path="/register"
