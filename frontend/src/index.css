@@ -1,0 +1,158 @@
+
+@import "tailwindcss";
+
+/* ==============================
+   GLOBAL THEME VARIABLES
+============================== */
+
+:root {
+  color-scheme: dark;
+
+  --app-bg: #080B18;
+  --panel-bg: #06182C;
+  --chat-bg: #03162B;
+  --surface-bg: #08294A;
+  --text-primary: #ffffff;
+  --text-secondary: #bfdbfe;
+  --border-color: rgba(96, 165, 250, 0.2);
+  --input-bg: #08294A;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --app-bg: #f1f5f9;
+  --panel-bg: #ffffff;
+  --chat-bg: #eaf2ff;
+  --surface-bg: #ffffff;
+  --text-primary: #172554;
+  --text-secondary: #475569;
+  --border-color: rgba(37, 99, 235, 0.2);
+  --input-bg: #f8fafc;
+}
+
+/* ==============================
+   GLOBAL STYLES
+============================== */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: Inter, Arial, sans-serif;
+  background: var(--app-bg);
+  color: var(--text-primary);
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* Form elements */
+
+input,
+button,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+input,
+textarea {
+  color: var(--text-primary);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #94a3b8;
+}
+
+/* ==============================
+   LIGHT THEME OVERRIDES
+============================== */
+
+:root[data-theme="light"] body {
+  background: var(--app-bg);
+  color: var(--text-primary);
+}
+
+:root[data-theme="light"] .theme-panel {
+  background: var(--panel-bg);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+:root[data-theme="light"] .theme-surface {
+  background: var(--surface-bg);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+:root[data-theme="light"] .theme-text-secondary {
+  color: var(--text-secondary);
+}
+
+/* Smooth theme transitions */
+
+* {
+  transition-property: background-color, border-color, color;
+  transition-duration: 200ms;
+}
+
+:root[data-theme="light"] .light-markdown h1,
+:root[data-theme="light"] .light-markdown h2,
+:root[data-theme="light"] .light-markdown h3,
+:root[data-theme="light"] .light-markdown strong {
+  color: #172554;
+}
+
+:root[data-theme="light"] .light-markdown p,
+:root[data-theme="light"] .light-markdown ul,
+:root[data-theme="light"] .light-markdown ol,
+:root[data-theme="light"] .light-markdown li {
+  color: #334155;
+}
+
+/* Fix chatbot response text visibility in light mode */
+:root[data-theme="light"] .light-markdown,
+:root[data-theme="light"] .light-markdown p,
+:root[data-theme="light"] .light-markdown li,
+:root[data-theme="light"] .light-markdown td,
+:root[data-theme="light"] .light-markdown th,
+:root[data-theme="light"] .light-markdown em,
+:root[data-theme="light"] .light-markdown blockquote {
+  color: #1e293b !important;
+}
+
+/* Headings */
+:root[data-theme="light"] .light-markdown h1,
+:root[data-theme="light"] .light-markdown h2,
+:root[data-theme="light"] .light-markdown h3,
+:root[data-theme="light"] .light-markdown strong {
+  color: #0f172a !important;
+}
+
+/* Tables */
+:root[data-theme="light"] .light-markdown table {
+  color: #1e293b !important;
+  border-color: #cbd5e1 !important;
+}
+
+:root[data-theme="light"] .light-markdown td {
+  border-color: #cbd5e1 !important;
+}
+
+/* Inline code */
+:root[data-theme="light"] .light-markdown code {
+  color: #1e293b !important;
+  background-color: #e2e8f0 !important;
+}
+
+/* Links */
+:root[data-theme="light"] .light-markdown a {
+  color: #1d4ed8 !important;
+}
