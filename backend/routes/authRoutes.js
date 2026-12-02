@@ -6,19 +6,23 @@ const {
     registerUser,
     verifyOTP,
     resendOTP,
-    loginUser
+    loginUser,
+    forgotPassword,
+    verifyResetOTP,
+    resetPassword
 } = require("../controllers/authController");
 
-// Register user and send OTP
+// Registration and email verification
 router.post("/register", registerUser);
-
-// Verify email OTP and create account
 router.post("/verify-otp", verifyOTP);
-
-// Resend verification OTP
 router.post("/resend-otp", resendOTP);
 
-// Login user
+// Login
 router.post("/login", loginUser);
+
+// Forgot password and password reset
+router.post("/forgot-password", forgotPassword);
+router.post("/verify-reset-otp", verifyResetOTP);
+router.post("/reset-password", resetPassword);
 
 module.exports = router;

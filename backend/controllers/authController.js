@@ -1,10 +1,14 @@
 
 const pool = require("../config/db");
+const sendOTPEmail = require("../services/emailService");
 const bcrypt = require("bcrypt");
 const { z } = require("zod");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-const sendOTPEmail = require("../services/emailService");
+const {
+    sendOTPEmail,
+    sendPasswordResetEmail
+} = require("../services/emailService");
 
 // OTP settings
 const OTP_EXPIRY_MINUTES = 5;
@@ -52,6 +56,44 @@ const loginSchema = z.object({
     password: z.string()
         .min(1, "Password is required")
 });
+
+
+const forgotPasswordSchema = z.object({
+    email: z.string()
+        .trim()
+        .email("Please enter a valid email address")
+        .max(150, "Email is too long")
+});
+
+const verifyResetOTPSchema = z.object({
+    token: z.string().min(1, "Reset token is required"),
+
+    otp: z.string()
+        .length(6, "OTP must contain exactly 6 digits")
+        .regex(/^[0-9]{6}$/, "OTP must contain only numbers")
+});
+
+const resetPasswordSchema = z.object({
+    token: z.string().min(1, "Reset token is required"),
+
+    password: z.string()
+        .min(8, "Password must be at least 8 characters")
+        .max(72, "Password is too long")
+        .regex(/[A-Z]/, "Password must contain an uppercase letter")
+        .regex(/[a-z]/, "Password must contain a lowercase letter")
+        .regex(/[0-9]/, "Password must contain a number")
+        .regex(/[^A-Za-z0-9]/, "Password must contain a special character"),
+
+    confirmPassword: z.string()
+        .min(1, "Please confirm your password")
+}).refine(
+    (data) => data.password === data.confirmPassword,
+    {
+        message: "Passwords do not match",
+        path: ["confirmPassword"]
+    }
+);
+
 
 // Generate a six-digit OTP
 const generateOTP = () => {
@@ -507,9 +549,326 @@ const loginUser = async (req, res) => {
     }
 };
 
+
+const PASSWORD_RESET_EXPIRY_MINUTES = 5;
+
+// Request password reset
+const forgotPassword = async (req, res) => {
+    try {
+        const validation = forgotPasswordSchema.safeParse(req.body);
+
+        if (!validation.success) {
+            return res.status(400).json({
+                message: validation.error.issues[0].message
+            });
+        }
+
+        const email = validation.data.email.toLowerCase();
+
+        const userResult = await pool.query(
+            `SELECT id, email
+             FROM users
+             WHERE LOWER(email) = $1`,
+            [email]
+        );
+
+        // Do not reveal whether the account exists
+        if (userResult.rows.length === 0) {
+            return res.status(200).json({
+                success: true,
+                message: "If an account exists with this email, a password-reset email has been sent."
+            });
+        }
+
+        const user = userResult.rows[0];
+
+        // Generate secure reset token and OTP
+        const resetToken = crypto.randomBytes(32).toString("hex");
+        const tokenHash = crypto
+            .createHash("sha256")
+            .update(resetToken)
+            .digest("hex");
+
+        const otp = generateOTP();
+        const otpHash = hashOTP(otp);
+
+        // Remove previous unused reset requests for this user
+        await pool.query(
+            `DELETE FROM password_reset_tokens
+             WHERE user_id = $1 AND used = FALSE`,
+            [user.id]
+        );
+
+        await pool.query(
+            `INSERT INTO password_reset_tokens
+                (user_id, token_hash, otp_hash, expires_at, attempts, used, otp_verified)
+             VALUES
+                ($1, $2, $3, NOW() + ($4 * INTERVAL '1 minute'), 0, FALSE, FALSE)`,
+            [
+                user.id,
+                tokenHash,
+                otpHash,
+                PASSWORD_RESET_EXPIRY_MINUTES
+            ]
+        );
+
+        const frontendUrl = process.env.FRONTEND_URL;
+
+        if (!frontendUrl) {
+            throw new Error("FRONTEND_URL is missing in backend environment variables");
+        }
+
+        // Use the first configured frontend origin
+        const frontendOrigin = frontendUrl.split(",")[0].trim().replace(/\/$/, "");
+
+        const resetLink =
+            `${frontendOrigin}/reset-password?token=${resetToken}`;
+
+        try {
+            await sendPasswordResetEmail(user.email, otp, resetLink);
+        } catch (emailError) {
+            // Remove the reset request if email delivery fails
+            await pool.query(
+                `DELETE FROM password_reset_tokens
+                 WHERE token_hash = $1`,
+                [tokenHash]
+            );
+
+            throw emailError;
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "If an account exists with this email, a password-reset email has been sent."
+        });
+
+    } catch (error) {
+        console.error("Forgot password error:", error);
+
+        return res.status(500).json({
+            message: "Unable to process your request. Please try again later."
+        });
+    }
+};
+
+// Verify password-reset OTP
+const verifyResetOTP = async (req, res) => {
+    let client;
+
+    try {
+        const validation = verifyResetOTPSchema.safeParse(req.body);
+
+        if (!validation.success) {
+            return res.status(400).json({
+                message: validation.error.issues[0].message
+            });
+        }
+
+        const { token, otp } = validation.data;
+
+        const tokenHash = crypto
+            .createHash("sha256")
+            .update(token)
+            .digest("hex");
+
+        client = await pool.connect();
+        await client.query("BEGIN");
+
+        const result = await client.query(
+            `SELECT *
+             FROM password_reset_tokens
+             WHERE token_hash = $1
+             FOR UPDATE`,
+            [tokenHash]
+        );
+
+        if (result.rows.length === 0) {
+            await client.query("ROLLBACK");
+
+            return res.status(400).json({
+                message: "Invalid or expired password-reset link."
+            });
+        }
+
+        const resetRequest = result.rows[0];
+
+        if (
+            resetRequest.used ||
+            new Date(resetRequest.expires_at).getTime() < Date.now()
+        ) {
+            await client.query("ROLLBACK");
+
+            return res.status(400).json({
+                message: "This password-reset link has expired. Please request a new one."
+            });
+        }
+
+        if (resetRequest.attempts >= MAX_OTP_ATTEMPTS) {
+            await client.query("ROLLBACK");
+
+            return res.status(429).json({
+                message: "Maximum OTP attempts exceeded. Please request a new reset link."
+            });
+        }
+
+        if (!compareOTP(otp, resetRequest.otp_hash)) {
+            const updatedAttempts = resetRequest.attempts + 1;
+
+            await client.query(
+                `UPDATE password_reset_tokens
+                 SET attempts = attempts + 1
+                 WHERE id = $1`,
+                [resetRequest.id]
+            );
+
+            await client.query("COMMIT");
+
+            return res.status(400).json({
+                message: `Incorrect OTP. ${MAX_OTP_ATTEMPTS - updatedAttempts} attempts remaining.`,
+                remainingAttempts: MAX_OTP_ATTEMPTS - updatedAttempts
+            });
+        }
+
+        await client.query(
+            `UPDATE password_reset_tokens
+             SET otp_verified = TRUE
+             WHERE id = $1`,
+            [resetRequest.id]
+        );
+
+        await client.query("COMMIT");
+
+        return res.status(200).json({
+            success: true,
+            message: "OTP verified successfully. You can now reset your password."
+        });
+
+    } catch (error) {
+        if (client) {
+            await client.query("ROLLBACK").catch(() => {});
+        }
+
+        console.error("Reset OTP verification error:", error);
+
+        return res.status(500).json({
+            message: "Unable to verify OTP. Please try again."
+        });
+
+    } finally {
+        if (client) {
+            client.release();
+        }
+    }
+};
+
+// Save new password
+const resetPassword = async (req, res) => {
+    let client;
+
+    try {
+        const validation = resetPasswordSchema.safeParse(req.body);
+
+        if (!validation.success) {
+            return res.status(400).json({
+                message: validation.error.issues[0].message
+            });
+        }
+
+        const { token, password } = validation.data;
+
+        const tokenHash = crypto
+            .createHash("sha256")
+            .update(token)
+            .digest("hex");
+
+        client = await pool.connect();
+        await client.query("BEGIN");
+
+        const result = await client.query(
+            `SELECT *
+             FROM password_reset_tokens
+             WHERE token_hash = $1
+             FOR UPDATE`,
+            [tokenHash]
+        );
+
+        if (result.rows.length === 0) {
+            await client.query("ROLLBACK");
+
+            return res.status(400).json({
+                message: "Invalid or expired password-reset link."
+            });
+        }
+
+        const resetRequest = result.rows[0];
+
+        if (
+            resetRequest.used ||
+            new Date(resetRequest.expires_at).getTime() < Date.now()
+        ) {
+            await client.query("ROLLBACK");
+
+            return res.status(400).json({
+                message: "This password-reset link has expired. Please request a new one."
+            });
+        }
+
+        if (!resetRequest.otp_verified) {
+            await client.query("ROLLBACK");
+
+            return res.status(403).json({
+                message: "Please verify your OTP before resetting your password."
+            });
+        }
+
+        const passwordHash = await bcrypt.hash(password, 12);
+
+        await client.query(
+            `UPDATE users
+             SET password_hash = $1
+             WHERE id = $2`,
+            [passwordHash, resetRequest.user_id]
+        );
+
+        await client.query(
+            `UPDATE password_reset_tokens
+             SET used = TRUE
+             WHERE id = $1`,
+            [resetRequest.id]
+        );
+
+        await client.query("COMMIT");
+
+        return res.status(200).json({
+            success: true,
+            message: "Password reset successfully. Please log in with your new password."
+        });
+
+    } catch (error) {
+        if (client) {
+            await client.query("ROLLBACK").catch(() => {});
+        }
+
+        console.error("Password reset error:", error);
+
+        return res.status(500).json({
+            message: "Unable to reset password. Please try again."
+        });
+
+    } finally {
+        if (client) {
+            client.release();
+        }
+    }
+};
+
+
 module.exports = {
     registerUser,
     verifyOTP,
     resendOTP,
-    loginUser
+    loginUser,
+    forgotPassword,
+    verifyResetOTP,
+    resetPassword
 };
