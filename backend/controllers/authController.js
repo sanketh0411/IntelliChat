@@ -1,14 +1,15 @@
 
 const pool = require("../config/db");
-const sendOTPEmail = require("../services/emailService");
 const bcrypt = require("bcrypt");
 const { z } = require("zod");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
+
 const {
     sendOTPEmail,
     sendPasswordResetEmail
 } = require("../services/emailService");
+
 
 // OTP settings
 const OTP_EXPIRY_MINUTES = 5;
