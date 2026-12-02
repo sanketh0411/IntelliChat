@@ -2351,7 +2351,7 @@ const handleEditMessage = async (messageId, messageIndex) => {
               : "Ask me anything..."
           }
           disabled={loading}
-          className={`flex-1 min-w-0 h-10 sm:h-11 py-0 px-0 leading-normal resize-none overflow-y-hidden bg-transparent border-none outline-none ${
+          className={`flex-1 min-w-0 h-10 sm:h-11 py-[10px] sm:py-3 leading-5 resize-none overflow-y-hidden bg-transparent border-none outline-none ${
             theme === "dark"
               ? "text-white placeholder-blue-100/70"
               : "text-slate-900 placeholder-slate-400"
