@@ -10,11 +10,12 @@ import { Toaster } from "react-hot-toast";
 
 import Register from "./pages/Register";
 import Login from "./pages/Login";
+import ForgotPassword from "./pages/ForgotPassword";
 import Dashboard from "./pages/Dashboard";
 import Settings from "./pages/Settings";
 import SharedConversation from "./pages/SharedConversation";
 import AdminDashboard from "./pages/AdminDashboard";
-
+import ResetPassword from "./pages/ResetPassword";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
@@ -52,17 +53,40 @@ function App() {
 
       <Routes>
 
-        <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
 
+        {/* PUBLIC REGISTRATION */}
         <Route
           path="/register"
           element={<Register />}
         />
 
+        {/* PUBLIC LOGIN */}
         <Route
           path="/login"
           element={<Login />}
         />
+
+        
+
+        {/* PUBLIC FORGOT PASSWORD */}
+        <Route
+          path="/forgot-password"
+          element={<ForgotPassword />}
+        />
+
+{/* PUBLIC RESET PASSWORD */}
+<Route
+  path="/reset-password"
+  element={<ResetPassword />}
+/>
 
         {/* PUBLIC SHARED CONVERSATION */}
         <Route
@@ -100,6 +124,7 @@ function App() {
           }
         />
 
+        {/* FALLBACK */}
         <Route
           path="*"
           element={<Navigate to="/login" replace />}

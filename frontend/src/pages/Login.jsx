@@ -49,7 +49,9 @@ export default function Login() {
 
     if (!form.email.trim()) {
       newErrors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+    } else if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
+    ) {
       newErrors.email = "Enter a valid email";
     }
 
@@ -281,6 +283,16 @@ export default function Login() {
                   {errors.password}
                 </p>
               )}
+
+              {/* FORGOT PASSWORD */}
+              <div className="flex justify-end mt-3">
+                <Link
+                  to="/forgot-password"
+                  className="text-sm text-violet-400 font-medium hover:text-violet-300 transition"
+                >
+                  Forgot password?
+                </Link>
+              </div>
             </div>
 
             {/* SUBMIT */}
