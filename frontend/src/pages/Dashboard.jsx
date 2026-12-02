@@ -2302,161 +2302,160 @@ const handleEditMessage = async (messageId, messageIndex) => {
                   )}
 
                   {/* MESSAGE COMPOSER */}
-                  <div className="w-full max-w-[980px] mx-auto px-2 sm:px-6 pb-2 sm:pb-5 pt-2 sm:pt-3">
-                    <form
-                      onSubmit={handleSubmit}
-                      className={`relative rounded-[22px] border shadow-xl focus-within:border-cyan-400 transition ${
-                        theme === "dark"
-                          ? "border-blue-400/70 bg-gradient-to-br from-[#0B3157] via-[#08294A] to-[#0A3765] shadow-blue-950/40"
-                          : "border-blue-200 bg-white shadow-blue-100"
-                      }`}
-                    >
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".pdf,.docx,.txt,.csv"
-                        className="hidden"
-                        onChange={handleFileSelect}
-                      />
+                  
+<div className="w-full max-w-[980px] mx-auto px-2 sm:px-6 pb-2 sm:pb-5 pt-2 sm:pt-3">
+  <form
+    onSubmit={handleSubmit}
+    className={`relative rounded-[22px] border shadow-xl focus-within:border-cyan-400 transition ${
+      theme === "dark"
+        ? "border-blue-400/70 bg-gradient-to-br from-[#0B3157] via-[#08294A] to-[#0A3765] shadow-blue-950/40"
+        : "border-blue-200 bg-white shadow-blue-100"
+    }`}
+  >
+    <input
+      ref={fileInputRef}
+      type="file"
+      accept=".pdf,.docx,.txt,.csv"
+      className="hidden"
+      onChange={handleFileSelect}
+    />
 
-                      <textarea
-                        value={input}
-                        onChange={(e) =>
-                          setInput(e.target.value)
-                        }
-                        onKeyDown={(e) => {
-                          if (
-                            e.key === "Enter" &&
-                            !e.shiftKey
-                          ) {
-                            e.preventDefault();
-                            handleSubmit(e);
-                          }
-                        }}
-                        rows={2}
-                        placeholder={
-                          isListening
-                            ? "Listening... Speak now"
-                            : "Ask me anything..."
-                        }
-                        disabled={loading}
-                        className={`w-full bg-transparent outline-none resize-none p-5 sm:p-6 text-sm sm:text-base disabled:opacity-60 ${
-                          theme === "dark"
-                            ? "text-white placeholder-blue-100/70"
-                            : "text-slate-900 placeholder-slate-400"
-                        }`}
-                      />
+    {/* Compact input row */}
+    <div className="flex items-center gap-2 px-2 sm:px-3 py-2">
 
-                      {selectedFile && (
-                        <div className="mx-4 mb-3 flex items-center justify-between gap-3 rounded-xl border border-cyan-400/30 bg-blue-950/10 px-4 py-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <Paperclip
-                              size={19}
-                              className="text-cyan-500 shrink-0"
-                            />
+      {/* Upload button and textarea */}
+      <div className="flex flex-1 min-w-0 items-center gap-2">
+        <button
+          type="button"
+          title="Upload a document"
+          disabled={loading}
+          onClick={() => fileInputRef.current?.click()}
+          className="w-10 h-10 shrink-0 rounded-full border border-blue-300/70 flex items-center justify-center hover:bg-blue-400/20 transition disabled:opacity-40"
+        >
+          <Paperclip size={19} />
+        </button>
 
-                            <div className="min-w-0">
-                              <p
-                                className={`text-sm truncate ${
-                                  theme === "dark"
-                                    ? "text-white"
-                                    : "text-slate-800"
-                                }`}
-                              >
-                                {selectedFile.name}
-                              </p>
+        <textarea
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              handleSubmit(e);
+            }
+          }}
+          rows={1}
+          placeholder={
+            isListening
+              ? "Listening... Speak now"
+              : "Ask me anything..."
+          }
+          disabled={loading}
+          className={`flex-1 min-w-0 h-10 sm:h-11 bg-transparent outline-none resize-none overflow-y-hidden p-0 text-sm sm:text-base disabled:opacity-60 ${
+            theme === "dark"
+              ? "text-white placeholder-blue-100/70"
+              : "text-slate-900 placeholder-slate-400"
+          }`}
+        />
+      </div>
 
-                              <p className="text-xs text-slate-500">
-                                {(selectedFile.size / 1024).toFixed(1)} KB
-                              </p>
-                            </div>
-                          </div>
+      {/* Microphone and send buttons */}
+      <div className="flex shrink-0 items-center gap-2">
+        <button
+          type="button"
+          title={
+            isListening
+              ? "Stop listening"
+              : "Start voice input"
+          }
+          onClick={
+            isListening
+              ? stopVoiceInput
+              : startVoiceInput
+          }
+          disabled={loading}
+          className={`w-10 h-10 shrink-0 rounded-full border flex items-center justify-center transition ${
+            isListening
+              ? "border-red-400 bg-red-500/20 text-red-500 animate-pulse"
+              : "border-blue-300/70 hover:bg-blue-400/20"
+          } disabled:opacity-40`}
+        >
+          <Mic size={19} />
+        </button>
 
-                          <button
-                            type="button"
-                            title="Remove attachment"
-                            onClick={removeSelectedFile}
-                            disabled={loading}
-                            className="text-red-500 hover:text-red-400 text-sm disabled:opacity-40"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      )}
+        <button
+          type="submit"
+          disabled={
+            (!input.trim() && !selectedFile) ||
+            loading
+          }
+          title="Send message"
+          className="w-11 h-11 shrink-0 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center hover:scale-105 hover:shadow-lg hover:shadow-blue-500/40 disabled:opacity-40 transition"
+        >
+          <Send size={20} />
+        </button>
+      </div>
+    </div>
 
-                      <div className="flex items-center justify-between gap-2 px-3 sm:px-4 pb-3 sm:pb-4">
-                        <div className="flex items-center gap-3">
-                          <button
-                            type="button"
-                            title="Upload a document"
-                            disabled={loading}
-                            onClick={() =>
-                              fileInputRef.current?.click()
-                            }
-                            className="w-10 h-10 rounded-full border border-blue-300/70 flex items-center justify-center hover:bg-blue-400/20 transition disabled:opacity-40"
-                          >
-                            <Paperclip size={19} />
-                          </button>
-                        </div>
+    {/* Selected file preview */}
+    {selectedFile && (
+      <div className="mx-3 mb-2 flex items-center justify-between gap-3 rounded-xl border border-cyan-400/30 bg-blue-950/10 px-3 py-2">
+        <div className="flex items-center gap-3 min-w-0">
+          <Paperclip
+            size={19}
+            className="text-cyan-500 shrink-0"
+          />
 
-                        <div className="flex items-center gap-3">
-                          <button
-                            type="button"
-                            title={
-                              isListening
-                                ? "Stop listening"
-                                : "Start voice input"
-                            }
-                            onClick={
-                              isListening
-                                ? stopVoiceInput
-                                : startVoiceInput
-                            }
-                            disabled={loading}
-                            className={`w-10 h-10 rounded-full border flex items-center justify-center transition ${
-                              isListening
-                                ? "border-red-400 bg-red-500/20 text-red-500 animate-pulse"
-                                : "border-blue-300/70 hover:bg-blue-400/20"
-                            } disabled:opacity-40`}
-                          >
-                            <Mic size={19} />
-                          </button>
+          <div className="min-w-0">
+            <p
+              className={`text-sm truncate ${
+                theme === "dark"
+                  ? "text-white"
+                  : "text-slate-800"
+              }`}
+            >
+              {selectedFile.name}
+            </p>
 
-                          <button
-                            type="submit"
-                            disabled={
-                              (!input.trim() && !selectedFile) ||
-                              loading
-                            }
-                            title="Send message"
-                            className="w-11 h-11 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center hover:scale-105 hover:shadow-lg hover:shadow-blue-500/40 disabled:opacity-40 transition"
-                          >
-                            <Send size={20} />
-                          </button>
-                        </div>
-                      </div>
-                    </form>
+            <p className="text-xs text-slate-500">
+              {(selectedFile.size / 1024).toFixed(1)} KB
+            </p>
+          </div>
+        </div>
 
-                    {isListening && (
-                      <p className="text-center text-sm text-cyan-500 mt-2 animate-pulse">
-                        <Mic
-                          size={14}
-                          className="inline mr-2"
-                        />
-                        Listening... Speak clearly into your microphone.
-                      </p>
-                    )}
+        <button
+          type="button"
+          title="Remove attachment"
+          onClick={removeSelectedFile}
+          disabled={loading}
+          className="text-red-500 hover:text-red-400 text-sm disabled:opacity-40"
+        >
+          Remove
+        </button>
+      </div>
+    )}
+  </form>
 
-                    <p
-                      className={`text-center text-xs mt-3 ${
-                        theme === "dark"
-                          ? "text-blue-200/40"
-                          : "text-slate-500"
-                      }`}
-                    >
-                      IntelliChat can make mistakes. Check important information.
-                    </p>
-                  </div>
+  {/* Voice listening status */}
+  {isListening && (
+    <p className="text-center text-sm text-cyan-500 mt-2 animate-pulse">
+      <Mic size={14} className="inline mr-2" />
+      Listening... Speak clearly into your microphone.
+    </p>
+  )}
+
+  {/* Footer */}
+  <p
+    className={`text-center text-xs mt-3 ${
+      theme === "dark"
+        ? "text-blue-200/40"
+        : "text-slate-500"
+    }`}
+  >
+    IntelliChat can make mistakes. Check important information.
+  </p>
+</div>
+
                 </>
               )}
             </section>
